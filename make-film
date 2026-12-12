@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Full production. Use a clean output directory on each change in resolution.
+set -eu -o pipefail
+cd "$(dirname "$0")"
+export SIZE="${SIZE:-1920}"
+mkdir -p proof work out
+python3 titles.py "$SIZE"
+bash build
+python3 shoot.py
+OPENBLAS_NUM_THREADS=1 python3 score.py
+python3 finish.py
