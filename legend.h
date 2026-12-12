@@ -56,8 +56,14 @@ void lettering() {
     float v = a * ramp(st, st + .64, t);
     if (poem != 36)
       for (C &c : canvas)
-        c = c * (1 - v * .235);
-    writeLabel(poem, 285 / 1920.f, (ID == 2 ? .178 : ID == 21 ? .24 : .41) + .015 * (1 - v), v);
+        c = c * (1 - v * (ID == 17 ? .062f : .235f));
+    writeLabel(poem, 285 / 1920.f,
+               (ID == 2    ? .178
+                : ID == 21 ? .24
+                : ID == 17 ? .754
+                           : .41) +
+                   .015 * (1 - v),
+               v);
   } else if (ID != 1 && ID != 22 && ID != 24 && ID != 29) {
     for (int y = H * .56; y < H; y++) {
       float g = sm((y - .56 * H) / (.44 * H)) * .58 * a;

@@ -309,7 +309,7 @@ void hills(Sky s, int count, float height, float shift = 0, float valley = 0, in
         if (!reflectOn && y >= hor) {
           if (i == count - 1)
             for (int k = y; k < H; k++)
-              canvas[k * W + j] = c;
+              canvas[k * W + j] = mix(c, col(s.far), (.54f - .21f * w) * ramp(.31, 0, (k - hor) / H));
           break;
         }
         float v = (hor - fabsf(y - hor) - start) / (H * h + 1);
@@ -401,41 +401,9 @@ void branch(float x, float y, float size, int sign = 1) {
     }
   }
 }
-void boat(V p, float s, bool lamp = false, bool canopy = true) {
-  V X{s, 0, 0}, Y = up * s, Z{0, 0, s};
-  C d = col(0x332832), w = col(0x9e5732);
-  for (int i = 0; i < 30; i++) {
-    auto a = [&](float t, float h, float l) {
-      return p + X * t + Y * (h + .27f * t * t * t * t) + Z * (l * .2f * (1 - t * t));
-    };
-    float v = i / 15.f - 1, g = v + 1.f / 15;
-    for (int k : {-1, 1})
-      quad(a(v, 0, .7 * k), a(g, 0, .7 * k), a(g, .13, k), a(v, .13, k), k == 1 ? w : d);
-    quad(a(v, .13, -1), a(v, .13, 1), a(g, .13, 1), a(g, .13, -1), w * .6);
-  }
-  if (canopy)
-    for (int j = 0; j < 18; j++) {
-      auto arc = [&](float i, float b) {
-        float a = PI * i / 18;
-        return p + X * b + Z * (cosf(a) * .24f) + Y * (.11f + .34f * sinf(a));
-      };
-      V a = arc(j, -.2), b = arc(j, .54), c = arc(j + 1, .54), e = arc(j + 1, -.2);
-      quad(a, b, c, e, mix(d, col(0xdfaa67), sq(sinf(PI * j / 18))));
-      for (int k = 0; k < 5; k++)
-        rod(mix(a, b, k * .25f), mix(e, c, k * .25f), .009 * s, d);
-    }
-  V o = p - X * .54f + Y * .12f;
-  rod(o, o + Y * .32, .125 * s, d, .082 * s);
-  ball(o + Y * .36, s * .052, d, 7);
-  lathe(o + Y * .382, s * .122, 0, .08 * s, col(0xbe8047), 12);
-  rod(o + Y * .23, o + Y * .2 - X * .15, .048 * s, d);
-  rod(o + Y * .6 - X * (.1 + .28 * sin(t * 1.7)), o - Y * .12 - X * (.26 - .23 * sin(t * 1.7)), .016 * s,
-      d);
-  if (lamp) {
-    rod(p + X * .78 + Y * .12, p + X * .78 + Y * .48, .018 * s, d);
-    ball(p + X * .78 + Y * .44, s * .068, {500, 241, 75}, 8);
-  }
-}
+#include "detail.h"
+#include "islands.h"
+#include "jiangnan.h"
 void pagoda(V o, float h, bool lit) {
   float s = h / 6;
   C roof = lit ? col(0x2a2332) : col(0x433935), w = lit ? col(0xe98a32) : col(0xa86340);
@@ -482,8 +450,18 @@ void poolTower(V p, float s, bool lamp) {
                      {1.78, .48}, {1.83, .47}, {1.92, .29}, {2, .24},    {2.09, .29}, {2.18, .22},
                      {2.24, .1},  {2.35, .16}, {2.48, .08}, {2.64, 0}};
   for (auto &d : dims) {
-    lathe(p + y * last, s * r, s * d[1], s * (d[0] - last), stone * (.98 + .085 * sin(d[0] * 28)), 40, 0,
-          .095);
+    // Turned limestone, darkened under each projecting ring.
+    float R = d[1], h = d[0] - last;
+    surface(118, 5, [&](float a, float v) {
+      V D = spin(a * TAU);
+      float radius = mix(r, R, v), H = last + h * v;
+      V q = p + (D * radius + up * H) * s;
+      V N = norm(D * h + up * (r - R));
+      float wear = .82f + .09f * sinf(25 * H) + .025f * sinf(114 * H);
+      C c = mix(col(0x566252), stone * wear, ramp(0, .192, H));
+      c = lit(q, N, c, .098, .27) * (.92f + .22f * v);
+      return Pt{q, c};
+    });
     last = d[0];
     r = d[1];
   }
@@ -497,6 +475,15 @@ void poolTower(V p, float s, bool lamp) {
       tri(o, arc(i, .173), arc(i + 1, .173), lamp ? C{440, 255, 116} : col(0x2b3031));
       quad(arc(i, .173), arc(i, .205), arc(i + 1, .205), arc(i + 1, .173),
            stone * (.72 - .32 * sin(TAU * i / 32)));
+    }
+  }
+  for (int j = 0; j < 20; j++) {
+    V d = spin(TAU * j / 20), l = cross(d, up);
+    V o = p + d * (.567f * s) + y * .766;
+    ell(o, d * (.066 * s), up * (.101 * s), l * (.064 * s), stone * .93, 5, .062);
+    for (int k = 0; k < 2; k++) {
+      V o = p + d * (.62f * s) + y * (.92f + .519f * k);
+      rod(o - d * .011 * s, o + d * .031 * s, .045 * s, stone * 1.06);
     }
   }
   for (int j = 0; j < 24; j++) {
@@ -543,8 +530,17 @@ void lake() {
       float R = r * randf(.25, .74);
       V m = b + V{randf(-r, r) * .78f, randf(-r, r) * .51f, randf(-.5, .5)};
       C c = l * randf(.67, 1.17);
-      lathe(m - up * R, R * .75, R, R, c, 8);
-      lathe(m, R, 0, .61 * R, c * 1.05, 8);
+      crown(m, R, c, .96);
+      crown(m, R, c, .91, true);
+      V base = m - up * (r * .9f);
+      if (base.y > .38f) {
+        crown(base, r * .74f, c * .71f, 1.22f);
+        crown(base, r * .73f, c * .7f, 1.15f, true);
+      }
+      for (int v = 0; v < 11; v++) {
+        V g = m + spin(v * 2.4f) * R * .754f + up * (R * (prnd(j * 142 + k * 41 + v) * 1.25f - .42f));
+        crown(g, R * .36f, c * (1 + .42f * prnd(v + j)), 1.12f);
+      }
     }
   }
   if (moon)
@@ -568,6 +564,7 @@ void lake() {
     ry = .758;
     ripple = (t - 1.2) * .13;
   }
+  grainStone(89, .32, 36);
   pond(.8, moon ? .4 : .86);
   if (moon)
     for (V p : towers)
@@ -584,69 +581,44 @@ void lake() {
     branch(1.08, -.01, .754, -1);
   if (close) {
     branch(.03, -.02, .8);
-    float x = .424 * W, y = (.309 + .361 * sq(ramp(1.26, 2, t))) * H;
-    line(0, 0, .29 * W, .18 * H, 16 * S, col(0x193836));
-    flat(.28 * W, .16 * H, .2 * W, .195 * H, x, .29 * H, col(0x1b5542));
-    flat(.28 * W, .16 * H, .4 * W, .22 * H, x, .29 * H, col(0x64904f));
+    float x = .424f * W, y = (.3065f + .3635f * sq(sat((t - 1.436f) / .564f))) * H;
+    // Vein coordinates and the dew point share the same curved midrib.
+    auto willow = [&](float v, float w) {
+      float r = .044f * powf(max(0.f, sinf(v * PI)), .87f) * (1 - .21f * v);
+      return P{W * (.229f + .195f * v - .23f * r * w),
+               H * (.141f + .149f * v - .028f * sinf(v * PI) + r * w), 10};
+    };
+    P a = willow(0, 0);
+    line(-.01 * W, -.012 * H, a.x, a.y, 9 * S, col(0x26443b));
+    for (int i = 0; i < 82; i++)
+      for (int k = -10; k < 10; k++) {
+        auto leaf = [&](int i, int k) {
+          float v = i / 82.f, w = k / 10.f;
+          C c = mix(col(0x123f35), col(0x88ac53),
+                    sat(.57f + .18f * v - .27f * w - .21f * abs(w) + .094f * f(84 * v, 119 * w)));
+          return SV{willow(v, w), c};
+        };
+        SV a = leaf(i, k), b = leaf(i + 1, k), c = leaf(i + 1, k + 1), d = leaf(i, k + 1);
+        fillGrad(a, b, c);
+        fillGrad(c, d, a);
+        if (k == 0)
+          line(a.p.x, a.p.y, b.p.x, b.p.y, S * 2, col(0xc2ce7d), .6);
+      }
+    for (int i = 0; i < 36; i++) {
+      float t = (i + 1) * .024f;
+      P a = willow(t, 0), b = willow(t + .102f, i % 2 ? .91f : -.93f);
+      line(a.x, a.y, b.x, b.y, 1.1 * S, col(0xabc376), .54f);
+    }
     if (t < 2) {
-      float r = (.014 + .005 * u) * H;
-      dot2(x, y, r, r * 1.18, col(0x428686), .88);
-      dot2(x, y + r * .3, r * .88, r * .78, col(0xffdc99), .95, 1);
-      dot2(x - r * .36, y - r * .53, r * .22, r * .28, col(0xffffff));
+      float r = (.0118f + .004f * ramp(0, 1.42, t)) * H;
+      dot2(x, y, r, r * 1.18, col(0x327479), .86);
+      dot2(x, y, r * .81, r * .93, col(0xdae8c7), .61);
+      dot2(x, y + r * .52, r * .84, r * .52, col(0xffcb72), .93, 1);
+      dot2(x - r * .36, y - r * .53, r * .204, r * .243, col(0xffffff));
+      dot2(x + r * .41, y + r * .54, r * .117, r * .145, col(0xfffefa));
     }
     fade = ramp(0, .8, t);
   }
-}
-void isles() {
-  float v = u;
-  camera({-6 + 14 * v, 27 + 11 * v, -16 + v * 29}, {4, 0, 55 + v * 9}, .88, -.08 + .12 * u);
-  Sky s = blue;
-  s.x = .65;
-  s.y = .95;
-  sky(s, true, -.03 * u);
-  hills(s, 5, .18, .015 * u);
-  mist = .0049;
-  state = 353;
-  for (int k = 0; k < 261; k++) {
-    float z = randf(15, 245), x = randf(-.76, .76) * z, r = randf(2.7, 11.4) * (1 + z * .001);
-    if (fabsf(x - 8 * sin(z * .074)) < r + 3 || (z < 44 && fabsf(x) < 12))
-      continue;
-    V o{x, 0, z};
-    float height = r * randf(.29, .76), elong = randf(.49, 1.06);
-    int m = z > 100 ? 38 : 64, dl = z > 100 ? 12 : 22;
-    vector<V> a(m + 1), b(m + 1);
-    float q = rnd() * 518;
-    for (int j = 0; j <= dl; j++) {
-      float v = j == 1 ? .027 : j * 1.f / dl;
-      for (int i = 0; i <= m; i++) {
-        V d = spin(i * TAU / m);
-        float R = r * (1 - v) * (.95 + .43 * f(d.x * 57, d.z * 57 + q));
-        float h = height * (powf(v, .68) * (.85 + .32 * f(d.x * R * 4 + q, d.z * R * 4)) +
-                            .06 * n(q + R * 3, d.x * R * 3));
-        b[i] = o + V{d.x * R, max(0.f, h), elong * d.z * R};
-        if (!j)
-          b[i].y = 0;
-        if (i && j) {
-          V N = norm(cross(b[i] - a[i - 1], b[i - 1] - a[i]));
-          float l = sat(.35f - .43f * N.y - .184f * d.x + .22f * n(q + R * 4, d.x * R * 3));
-          C c = mix(col(0x073641), col(0x8db54f), l * l);
-          if (j == 1)
-            c = col(0xc1b578) * (.7 + l * .55);
-          quad(a[i - 1], a[i], b[i], b[i - 1], c);
-        }
-      }
-      swap(a, b);
-    }
-  }
-  V ship{3 - u * 4, .14, 44 + 13 * u};
-  for (int j = 0; j < 360; j++) {
-    float a = randf(0, 14);
-    V e = ship + V{a * (.27f + (j % 2 ? .09f : -.09f) + randf(-.04, .04)), .01f, -a};
-    rod(e, e + V{.04, .01, -.4}, .094, mix(col(0x438f94), col(0xf0f7e1), rnd()));
-  }
-  block(ship, .57, .25, 2.4, col(0xfffddd));
-  block(ship + up * .28, .49, .25, 1.27, col(0xc7ede4));
-  pond(.155, .59);
 }
 #include "scenes.h"
 #include "end.h"

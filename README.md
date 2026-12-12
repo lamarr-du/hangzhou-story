@@ -1,8 +1,10 @@
-# 杭州 · 一城江湖
+# 杭州 · 一城江湖　修订版
 
 一滴水落进西湖。沿着水声，镜头从茶园翻过天目山，穿行于千岛、峡谷与古镇，最终在钱塘江迎上一道潮头。白浪化作体育场的花瓣，城市里的灯光汇成月色，重新映在三潭印月的水面。
 
 本项目用 C++17 实现 CPU 光栅化，Python 生成中英文字幕、音乐、音效并编排镜头，FFmpeg 负责编码、合片与读回。场景、动作和波形均由程序生成，无外部图片、视频、声音采样或模型。字幕使用系统字体。
+
+本次修订的镜头和测量范围见《修订记录》。
 
 ## 成片规格
 
@@ -12,6 +14,8 @@
 - 地标、古迹、风俗和江潮采用艺术化几何建模。桥孔数、石塔、玉琮、花瓣屋顶、球形会议中心等用于辨识地点。山川轮廓、建筑间距、航线、人物、玉纹均为创作，不能用于地理测绘、文物鉴定或建筑复原。第 27、28 镜是数字城市想象。
 
 ## 运行
+
+首次运行请先阅读《运行说明.txt》。安装依赖后执行 `bash quick-check.sh` 可以验证编译和四镜试渲。
 
 开发环境为 Linux x86-64，使用 GCC 14、Python 3.12、NumPy、SciPy、Pillow、FFmpeg 与 ffprobe。FFmpeg 需支持 libx264 与 AAC。系统中需有 Noto Serif CJK Bold 和 Noto Sans CJK Regular 两款 TTC 字体，默认路径为 /usr/share/fonts/opentype/noto/。如果位置不同，可调整 titles.py 的路径，默认用简体中文字体索引 2。
 
@@ -45,7 +49,11 @@ python3 finish.py
 
 | 文件 | 用途 |
 |---|---|
-| film.cpp | 透视相机、深度缓冲、三角形光栅化、旋转体、分形噪声、天空、水面与倒影、西湖塔船及岛屿 |
+| film.cpp | 透视相机、深度缓冲、三角形光栅化、旋转体、分形噪声、天空、水面与倒影、西湖石塔 |
+| detail.h、jiangnan.h | 光照插值、曲面、木船、行人、树木、苏堤石拱桥 |
+| islands.h | 千岛湖高程、林冠、游船、航迹与尾流间隙检查 |
+| culinary.h、porcelain.h | 炒茶手势、炒锅、茶叶、青花碗、双筷与面条 |
+| verify_motion.py | 重新采样三个镜头的运动约束 |
 | scenes.h | 山地、茶树、手艺、拱桥、街巷、潮水、城市与体育场等镜头 |
 | end.h | 时间轴、镜头调度、纸面颗粒、色彩与 RGB 帧输出 |
 | titles.py、legend.h | 字体排印、印章、题字、地点字幕和淡入淡出 |
@@ -61,4 +69,8 @@ python3 finish.py
 
 ## 输出
 
-out/Hangzhou.mp4 是母版，out/Hangzhou-720p.mp4 是轻量版，out/Storyboard.jpg 汇集三十个镜头的代表帧。work 中保留分镜视频、字幕蒙版、混音 WAV、拼接清单和逐帧统计。统计每行依次记录帧号、平均亮度、亮度标准差与平均帧间变化量。
+out/Hangzhou.mp4 是母版，out/Hangzhou-720p.mp4 是观看版，执行 `bash export-small.sh` 可以额外生成轻量版 out/Hangzhou-small.mp4，out/Storyboard.jpg 汇集三十个镜头的代表帧。work 中保留分镜视频、字幕蒙版、混音 WAV、拼接清单和逐帧统计。统计每行依次记录帧号、平均亮度、亮度标准差与平均帧间变化量。
+
+另有独立工具 compare.py。若同时保留第一版工程，可执行 `python3 compare.py 第一版工程目录`，读取两版 work 内的分镜并导出左右同步的四镜对比。重建修订版正片不依赖初版文件。
+
+编译后运行 `python3 stills.py` 可从几何场景直接输出四张 3840 × 2160 的无字剧照，保存在 out/Hangzhou-Stills-4K.zip。

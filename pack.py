@@ -4,7 +4,19 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 files = [
+    "运行说明.txt",
+    "quick-check.sh",
+    "export-small.sh",
     "README.md",
+    "修订记录.md",
+    "detail.h",
+    "jiangnan.h",
+    "islands.h",
+    "culinary.h",
+    "porcelain.h",
+    "verify_motion.py",
+    "compare.py",
+    "stills.py",
     "分镜表.md",
     "build",
     "make-film",

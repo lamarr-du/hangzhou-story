@@ -1,0 +1,78 @@
+《杭州 · 一城江湖》V2  |  运行说明
+6 章  ·  30 镜  ·  120 秒  ·  1920 × 1080  ·  30 fps
+
+一、准备环境
+
+解压后进入源码目录，后续命令均在此目录内执行。
+源码在 Linux x86-64 环境验证，Windows 用户可在 WSL2 的 Ubuntu 中执行。
+推荐 Ubuntu 24.04 或同类 Linux 系统。程序使用 CPU 渲染，无需独立显卡。
+系统字体、编译器和 Python 依赖另行安装。完整重建建议至少预留 3 GB 空间。
+
+以下为 Ubuntu / Debian 的安装示例，已有依赖可以跳过。
+
+    sudo apt update
+    sudo apt install g++ python3 python3-venv python3-pip ffmpeg fonts-noto-cjk
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python3 -m pip install -r requirements.txt
+
+以后重新打开终端，进入工程目录后执行 source .venv/bin/activate 即可。
+本次验证使用 GCC 14.2、Python 3.12、FFmpeg 7.1、Pillow 13、NumPy 2.3 和 SciPy 1.17。
+若中文字体读取失败，检查 titles.py 中的字体目录。默认文件为
+
+    /usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc
+    /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc
+
+二、先试跑
+
+    bash quick-check.sh
+
+脚本检查依赖与编码器、编译渲染器，并输出苏堤、炒茶、千岛湖和片儿川四张
+测试图。查看 proof/check-*/proof/ 和同级的 check.mp4。此步骤不改写现有分镜。
+如需检查炒茶间隙、游船航线和双筷夹取的先后关系，再执行
+
+    python3 verify_motion.py
+
+三、完整制作
+
+    bash make-film
+
+从源码生成字幕、编译、逐镜渲染、合成配乐与音效、封装并逐帧检查。
+首次制作不依赖原片或任何预渲染视频。耗时随 CPU 性能而变。
+程序会覆盖 work、out 下的同名输出，修改前请保留需要的原件。
+
+    out/Hangzhou.mp4         1080p 母版
+    out/Hangzhou-720p.mp4    720p 观看版
+    out/Storyboard.jpg       30 镜预览图
+    out/Undertow.wav         《潮生》纯音乐，48 kHz 立体声
+    work/full.wav            含环境音效的成片混音
+    work/01.mp4 至 30.mp4    各镜无声视频，已含相应字幕
+
+四、按需操作
+
+只生成音乐与音效     OPENBLAS_NUM_THREADS=1 python3 score.py
+单独编译             bash build
+导出四张无字剧照     python3 stills.py
+生成轻量版及 ZIP     bash export-small.sh
+检查已有母版         python3 finish.py audit
+重打源码包           python3 pack.py
+
+剧照需要先编译。轻量版使用 out/Hangzhou-720p.mp4 作为输入。
+若有完整工程包或已经跑完全部镜头，可以只重渲四个重点镜头再合片。
+
+    python3 titles.py 1920
+    bash build
+    python3 shoot.py 3 5 7 17
+    python3 finish.py
+
+使用已有 30 段视频与 work/full.wav 直接重新封装 1080p 母版时，只需执行
+
+    mkdir -p out
+    python3 finish.py assemble
+
+额外的 compare.py 仅用于复现 16 秒的 V1/V2 对比片。它需要初版 03、05、07、
+17 镜及 V2 相应分镜和混音。剪辑工程包已附这四个初版镜头，运行方法为
+
+    python3 compare.py ../V1-reference
+
+更多信息见 README.md、分镜表.md 和修订记录.md。

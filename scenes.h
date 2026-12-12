@@ -210,35 +210,6 @@ void urban() {
   }
 }
 // Natural scenery
-void cotton(V o, float r, C c) {
-  V east = side * r, north = vert * r;
-  P z = proj(o);
-  if (z.z <= 0)
-    return;
-  for (int j = 0; j < 9; j++) {
-    float a = TAU * j / 9, g = a + TAU / 9;
-    V v = east * cosf(a) + north * sinf(a), w = east * cosf(g) + north * sinf(g);
-    tri(o - axisZ * .32 * r, o + v, o + w, c * (.95 + .16 * sin(a) - .1 * cos(a)));
-  }
-}
-void tree(V o, float h, C l, bool willow = false) {
-  C bark = col(0x4c3b30);
-  rod(o, o + up * h, .084 * h, bark, .024 * h);
-  for (int j = 0; j < 8; j++) {
-    V x = spin(j * 2.4), a = o + up * h * (.46 + .046 * j),
-      p = a + (x * (.33 - .028 * j) + up * randf(.13, .27)) * h;
-    rod(a, p, .039 * h, bark, .009 * h);
-    C c = l * randf(.7, 1.3);
-    for (int k = 0; k < 4; k++) {
-      V b = p + spin(1.57 * k) * (.105 * h) + up * randf(0, .13) * h;
-      cotton(b, h * randf(.085, .184), c * randf(.8, 1.17));
-      if (willow) {
-        float d = randf(.18, .54) * h;
-        rod(b, b - up * d + V{.07f * h * sinf(t * 1.3f + j), 0, 0}, .036 * h, c * 1.13, .002 * h);
-      }
-    }
-  }
-}
 void veils(float y, float r, float alpha, C color = col(0xfff6da), int speed = 1) {
   int y0 = max(0, int((y - r) * H)), y1 = min(H, int((y + r) * H));
   for (int j = y0; j < y1; j++) {
@@ -250,54 +221,23 @@ void veils(float y, float r, float alpha, C color = col(0xfff6da), int speed = 1
     }
   }
 }
-void road() {
-  camera({3 - 6 * u, 33, 1 + 14 * u}, {0, 0, 5 + 14 * u}, .88, -.27);
-  Sky s = blue;
-  s.r = 0;
-  s.sea = 0x418887;
-  sky(s, true);
-  mist = .0001;
-  for (auto &l : canvas)
-    l = mix(l, water, .79);
-  for (int j : {-1, 1}) {
-    block({0, 0, 11 + 22.f * j}, 7, .6, 36, col(0x526447));
-    block({0, .62, 11 + 22.f * j}, 4.34, .06, 36, col(0xcaba91));
-    for (int i = 0; i < 140; i++) {
-      float z = 11 + j * randf(4, 28), x = (i % 2 ? 1 : -1) * randf(2.57, 3.4);
-      V p{x, .65, z};
-      cotton(p, randf(.55, 1.55), mix(col(0x586c35), col(0x527e49), rnd()));
+void house(V, V, float, float, bool);
+// Silhouette breakup for leaves and needles, keyed to world-space positions.
+void canopyLight(float distance, float rate) {
+  copyBuf = canvas;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      int k = y * W + x;
+      if (dep[k] < 1.f / distance)
+        continue;
+      V a = reconstruct(x, y, dep[k]);
+      V p = a * rate;
+      float g = f(p.x * 83 + p.z * 98, p.y * 251), w = n(3 * p.x + 2 * p.z, p.y * 4);
+      float v = n(p.z * 6 + p.y * 3, p.x * 7);
+      int X = clamp(int(x + (g + v) * S * 5), 0, W - 1), Y = clamp(int(y + (w + g) * S * 7), 0, H - 1);
+      C c = mix(copyBuf[k], copyBuf[Y * W + X], .57f);
+      canvas[k] = c * (.98f + .28f * g + .26f * v + .29f * w);
     }
-  }
-  for (int j = 0; j < 48; j++) {
-    float a = PI * j / 48, b = PI * (j + 1) / 48;
-    V q{2.25, 0, 0}, p{0, .68f + 1.42f * sinf(a), 11 - 4 * cosf(a)},
-        e{0, .68f + 1.42f * sinf(b), 11 - 4 * cosf(b)};
-    quad(p - q, p + q, e + q, e - q, col(0xc6b599) * (1 - .12 * cos(a)));
-    for (int k : {-1, 1}) {
-      V i = p + q * k;
-      rod(i, i + up * .61, .098, col(0x897d72));
-      rod(i + up * .61, e + q * k + up * .61, .154, col(0xf3ecd5));
-    }
-  }
-  for (int j = 0; j < 62; j++) {
-    float x = (j % 2 ? 1 : -1) * 2.94, z = randf(-12, 35);
-    if (abs(z - 11) < 6)
-      continue;
-    tree({x, .69, z}, randf(2.23, 4.76),
-         j % 6 == 0 ? col(0xf3b3aa) : mix(col(0x447933), col(0x93b344), rnd()));
-  }
-  for (int j = 0; j < 3; j++) {
-    V p{.72f * (j - 1), 2.13f, 10.5f + (u - .5f) * (j == 0 ? 5.f : -4.f) + j * 1.13f};
-    rod(p, p + up * 1.1, .42, j == 1 ? col(0xc63b22) : col(0x335d6c));
-    ball(p + up * 1.3, .2, col(0x382a28), 6);
-  }
-  boat({-9, .01, 9 + u * 4}, 1.98);
-  // The true vanishing line is well outside the image in the near-vertical view.
-  hor = -0.02f * H;
-  pond(.31, .36);
-  flock(.44, .38, .056, 6, col(0xfdf7e6));
-  if (u > .65)
-    bird((u - .68) * 3.69 * W, (.48 - .21 * (u - .7)) * H, W * .361, 2, col(0xfffae7));
 }
 void tea() {
   camera({-4 + 6 * u, 3.15f + u * u * 6, -12 + 13 * u}, {2, 1.6f + u * 1.7f, 16 + u * 7}, .77,
@@ -328,30 +268,45 @@ void tea() {
       for (int q = 0; q < 7; q++) {
         float g = q * PI / 7;
         V p = A(j, i, g), b = A(j, i, g + PI / 7), c = A(j, i + 1, g + PI / 7), d = A(j, i + 1, g);
-        float l = sat(.09 + .62 * sin(g - .32) + .18 * o.y + .31 * n(i, j * 8 + q));
-        C leaf = mix(col(0x0d4228), col(0xb3cf46), l);
+        float l = sat(.089f + .60f * sinf(g - .32f) + .077f * o.y + .22f * n(i, j * 8 + q) +
+                      .27f * f(p.x * 16, p.z * 16));
+        C leaf = mix(col(0x0d4228), col(0x91b338), l);
         quad(p, b, c, d, leaf);
         tri(p, d, A(j, i + 1, g + PI / 7), leaf * .94);
-        if (o.z - eye.z < 26)
-          for (int h = 0; h < 6; h++) {
-            V x = mix(mix(p, b, rnd()), mix(d, c, rnd()), rnd());
-            V D = spin(randf(0, TAU)) * .104;
-            tri(x - D, x + D, x + up * randf(.06, .24) + k * (.04f * sinf(T * 3 + o.z)),
-                leaf * randf(.84, 1.46));
+        if (o.z - eye.z < 42) {
+          for (int h = 0; h < 10; h++) {
+            float a = rnd(), v = rnd();
+            V x = mix(mix(p, b, a), mix(d, c, a), v);
+            V D = spin(randf(0, TAU));
+            C hue = leaf * randf(.69, 1.3);
+            crown(x, .086f, leaf * .83f, .93);
+            V q = x + D * randf(.04, .17) + up * randf(.06, .207) + k * (.015f * sinf(T * 2 + o.z));
+            V m = mix(x, q, .42f) + up * .017f, Z = cross(D, up) * randf(.024, .056);
+            for (int j : {-1, 1}) {
+              V w = m + Z * j - up * .011;
+              tri(x, w, q, hue * (1 + .19 * j));
+              tri(x, m, q, hue);
+            }
+            if (h % 3 == 1)
+              rod(x, q, .008f, hue * 1.26f);
           }
+        }
       }
     }
   state = 191;
-  for (int i = 0; i < 38; i++) {
-    float x = randf(-26, 28);
-    V p{x, float(height(x, 36)), 36};
-    if (i % 2 == 0)
-      tree(p, randf(3, 7), col(0x305832));
-    else {
-      block(p - up * 2, 3, 4, 2, col(0xf2ddb5));
-      block(p + up * 2, 3.44, .46, 2.6, col(0x2b3c38));
-    }
+  for (int i = -6; i <= 6; i++) {
+    float x = i * 4.9, z = 37 + 2.2f * sinf(x * .47f);
+    V p{x, float(height(x, z)), z};
+    if (i % 3 != 0)
+      house(p - up * .73, north * -1, 4.39f, randf(3.75, 4.55), false);
+    float dx = x + 2.41f;
+    tree({dx, float(height(dx, z)), z}, randf(3, 6.94), col(0x305832));
+    for (int k = 0; k < 3; k++)
+      tree({x + randf(-3.42, 3.42), float(height(dx, z)), z + 5.64f}, randf(5.68, 8.42), col(0x264d3b));
   }
+  canopyLight(34, 7);
+  grainStone(86, .147, 53);
+  soften(.49);
   glow(sunX, sunY, H * .51, {245, 191, 75}, .61);
 }
 void studio(C a, C b) {
@@ -365,47 +320,7 @@ void studio(C a, C b) {
     dot2(W * x, H * y, r, r, {255, 182, 91}, randf(.018, .14), 2);
   }
 }
-void hand(V p, float s, float angle) {
-  V X = spin(angle) * s, Y = up * s, Z = cross(X, up);
-  C tone = col(0xe59968);
-  V palm = p + X * .4;
-  rod(palm + X * .19, palm + X * 3, .84 * s, col(0x305157), 1.36 * s);
-  rod(palm, palm + X * .24, .61 * s, col(0xf3d3a3), .78 * s);
-  rod(p - X * .24, palm, .54 * s, tone, .385 * s);
-  for (int i = -2; i < 2; i++) {
-    V a = p - X * .12 + Z * (.126 * (i + .25)), b = a - X * (.44 - .044 * i * i) - Y * (.085 + i * .021);
-    rod(a, b, .149 * s, tone * (.94 + i * .054), .135 * s);
-    rod(b, b - X * .19 - Y * .12, .129 * s, tone, .085 * s);
-    ball(b - X * .19 - Y * .12, .048 * s, tone, 6);
-  }
-  rod(p + X * .17, p - X * .22 - Z * .36, .215 * s, tone, .127 * s);
-}
-void wok() {
-  camera({-1 + 1.35 * u, 3.5f - .84f * u, -6}, {0, .6f, 0}, .9);
-  studio(col(0x2e1d1a), col(0xb16631));
-  mist = 0;
-  for (int k = 0; k < 64; k++) {
-    float r = k * .05;
-    lathe({0, r * r * .084f, 0}, r, r + .05, .0084 * r + .001,
-          col(0x48423b) * (.6 + .13 * sin(k * .3) + .06 * sin(k * 22)), 84, 0, .38);
-  }
-  lathe({0, .85, 0}, 3.19, 3.23, .037, col(0xc28e53), 80);
-  float wave = TAU * (u * 1.56 - .15);
-  for (int i = 0; i < 2480; i++) {
-    float r = randf(.16, 2.61), a = randf(0, TAU) + .38 * cos(wave), g = rnd(),
-          h = sq(sat(sin(wave + g + sin(a)))) * sq(g);
-    V o = spin(a) * r + up * (r * r * .084 + .09 + randf(.01, .15) + h * 1.79);
-    V d = spin(a + g * 23 + T * h) * randf(.062, .21) + up * randf(-.082, .1),
-      v = norm(cross(d, axisZ)) * randf(.016, .065);
-    C l = mix(col(0x19452b), col(0xbccb53), rnd());
-    tri(o - d, o + v, o + d, l);
-    tri(o - d, o - v, o + d, l * .64);
-  }
-  hand({.99f + 1.12f * cosf(wave), .71f + .32f * sinf(wave), -.47}, 1.46, .39);
-  glow(.16 * W, .1 * H, .7 * H, {243, 145, 61}, .77);
-  veils(.5, .54, .33);
-  veils(1.04 - ramp(.7, 1, u) * .65, 1, 1.17 * ramp(.69, 1, u));
-}
+#include "culinary.h"
 void forest() {
   float v = ramp(.11, .95, u);
   camera({-1 + u * 3, 2 + 32 * v, -4 + u * 9}, {1, 18 + v * 12, 26}, .69, -.14 + v * .15);
@@ -416,22 +331,50 @@ void forest() {
   hills(s, 6, .38, .066 * u, .24);
   fog = col(0xbbcdb2);
   mist = .032;
-  for (int i = 0; i < 184; i++) {
+  for (int i = 0; i < 164; i++) {
     float x = randf(-27, 25), z = randf(2, 51), h = randf(13, 27);
     if (z < 18 && fabsf(x) < 10)
       x += x > 0 ? 10 : -10;
     V a{x, -1, z}, b = a + up * h;
     C c = col(0x352b22);
-    lathe(a, h * .039, h * .009, h, c, 11);
-    for (int k = 0; k < 13; k++) {
-      V e = spin(2.4 * k), p = b - up * (h * (k * .034)), j = p + (e * (.064 + .013 * k) + up * .067) * h;
-      rod(p, j, .23, c, .036);
-      rod(j, mix(p, j, .67) + up * .86, .081, c, .016);
-      for (int r = 0; r < 4; r++)
-        cotton(j + spin(r * 1.57) * 1.13, h * randf(.036, .093),
-               mix(col(0x143828), col(0x779546), rnd()));
+    tube(a, b, h * .031f, .021f, c, 12);
+    for (int k = 0; k < 31; k++) {
+      float v = (k + .15f) / 31.f;
+      V d = spin(k * 2.398f + i * .81f), L = cross(d, up);
+      V p = b - up * (h * v * .579f);
+      float span = h * (.038f + .141f * v) * randf(.64f, 1.21f);
+      V end = p + d * span + up * (.038f * h * (1.12f - v));
+      rod(p, end, h * .004f, c, .014f);
+      V last = p;
+      for (int j = 1; j < 10; j++) {
+        float g = j * .1f;
+        V m = mix(p, end, g) - up * (.111f * span * sinf(PI * g));
+        rod(last, m, h * .004f * (1 - g), c, h * .003f * (1 - g));
+        last = m;
+      }
+      C fern = mix(col(0x0d3428), col(0x81a442), .28f + .41f * rnd() - .27f * v);
+      for (int j = 0; j < 9; j++) {
+        float z = .14f + j * .105f;
+        V o = mix(p, end, z) - up * (.111f * span * sinf(PI * z));
+        float w = .35f * span * (1.29f - z);
+        V r = o + L * ((j % 2 ? 1 : -1) * w) + d * .23f * span + up * (randf(.05, .41) * w);
+        rod(o, r, .039, c, .012);
+        C hue = fern * randf(.69, 1.43);
+        crown(o, .184f * span, hue * .86f, .56f);
+        for (int m = 0; m < 10; m++) {
+          V y = mix(o, r, m * .099f);
+          float rad = span * randf(.026f, .093f);
+          V a = y + spin(m * 2.4) * rad * 1.22;
+          crown(a, rad, hue * (.84f + .033f * m), randf(.59, 1));
+          if (i % 3 != 1)
+            rod(y, a + up * rad * 1.75f, rad * .79f, hue * 1.43, .012f);
+        }
+      }
     }
   }
+  canopyLight(54, 2.53f);
+  grainStone(19, .215, 49);
+  soften(.56);
   glow(.38 * W, .18 * H, .59 * H, {255, 211, 122}, .81);
   veils(.1 + .45 * v, .52, .43 + .7 * sin(v * PI), col(0xfff7dd));
   veils(hor / H, .25, .93f * ramp(.64f, .95f, v), col(0xbdded7));
@@ -479,11 +422,17 @@ void archBridge(V o, int num, float R, float deep, bool rail, C c) {
         rod(p, q, .096 * R, c * 1.18);
       }
       if (l == 0 && j == 8) {
-        rod(a + Z * .5, a + Z * .5 + up * .29 * R, .092 * R, col(0x762723));
-        ball(a + Z * .5 + up * .344 * R, .05 * R, col(0x241f26), 7);
+        stroll(o - east * (.52 * R) + Z * .43f, east, .62, .81, .15, col(0xbd3924),
+               [&](V p) { return way(p.x).y; });
       }
     }
   }
+}
+
+void hillside(V p, float size, C c, float lift, bool reflect) {
+  crown(p, size, c, lift);
+  if (reflect)
+    crown(p, size, c, lift, true);
 }
 void river() {
   bool misty = ID == 8, narrow = ID == 9, print = ID == 10, quiet = ID == 18, reeds = ID == 20;
@@ -525,40 +474,61 @@ void river() {
       for (int k = 0; k < 13; k++) {
         float z = k * 7 + 3;
         V o{j * randf(19, 32) + 6 * sinf(z * .158f), 0, z};
+        o.x = j * max(abs(o.x), 21.f);
         if (print)
-          o.x += j * 11;
-        float h = narrow ? randf(11, 34) : randf(2, 13);
+          o.x = j * max(abs(o.x) + 15.f, 31.f + 12.f * fall(sq((z - 55) * .07)));
+        float h = narrow ? randf(10, 26) : randf(2, 13);
         C c = mix(col(0x073540), col(0x436757), rnd());
-        vector<V> a(66), b(66);
-        for (int i = 0; i <= 16; i++) {
-          float v = i / 16.f;
-          for (int g = 0; g <= 64; g++) {
-            V D = spin(TAU * g / 64);
-            float r = (narrow ? 12 : 19) * sqrtf(1 - v) * (.92 + .21 * f(D.x * 127, D.z * 127 + k * 47));
-            b[g] = o + D * r + up * (h * v * (.8 + .45 * f(D.x * r * 3 + z, D.z * r * 4)));
-            if (i && g)
+        vector<V> a(101), b(101);
+        for (int i = 0; i <= 36; i++) {
+          float v = i / 36.f;
+          for (int g = 0; g <= 100; g++) {
+            V D = spin(TAU * g / 100);
+            float tilt = f(D.x * 23 + k, D.z * 29 + k * 64);
+            float r = (narrow ? 12.f : 19.f) * powf(1 - v, narrow ? .38f : .6f) *
+                      (.93f + .205f * tilt + .074f * f(D.x * 82 + z - 4 * v, D.z * 76 + 13 * v));
+            r = min(r, abs(o.x) - (narrow ? 9.75f : 14.f));
+            b[g] = o + D * r + up * (h * v * (.89f + .3f * f(D.x * r * 1.6f + z, D.z * r * 1.6f)));
+            float rock = ramp(.05, .4, tilt) * ramp(.96, .68, v);
+            C hue = mix(c, col(0x937d64), rock);
+            if (i && g) {
               quad(a[g - 1], b[g - 1], b[g], a[g],
-                   c * (.85 + .4 * v - .33 * D.x + .37 * f(D.x * 163, D.z * 64)));
-            if (i == 12 && g % 4 == 0)
-              tree(b[g], randf(1.15, 3.26), c * .84);
+                   hue * (.73 + .36 * v - .35 * D.x + .29 * f(D.x * 163, D.z * 64)));
+              if (v > .045 && (rock < .5 || rnd() < .082)) {
+                float sz = randf(.14, .44) * (1 + .43 * v);
+                V o = b[g];
+                C leaf = c * randf(.76, 1.68);
+                hillside(o, sz, leaf, randf(.96, 1.55), true);
+                if (narrow)
+                  for (int j = 0; j < 6; j++) {
+                    V p = o + spin(j * 2.4) * .67 * sz + up * (.57 * sz);
+                    hillside(p, sz * randf(.13, .52), leaf * randf(.78, 1.33), randf(.8, 1.4), false);
+                  }
+              }
+            }
           }
           a.swap(b);
         }
       }
     if (narrow) {
-      lathe({-12, 0, 35}, 6.05, 3.4, 8.7, col(0x315143), 26);
+      lathe({-12, 0, 35}, 6.05, 3.4, 8.7, col(0x315143), 72);
+      for (int i = 0; i < 2300; i++) {
+        float h = randf(.19, 8.28);
+        V p = V{-12, h, 35} + spin(randf(0, TAU)) * (6.04 - .294 * h);
+        hillside(p, randf(.14, .37), mix(col(0x1b4738), col(0x70844d), rnd()), randf(1, 1.6), true);
+      }
       pagoda({-12, 8.65, 35}, 5.5, false);
       for (int j = 0; j < 29; j++)
         tree(V{-12, 7.3, 35} + spin(j * 2.4f) * 3.47, randf(1.8, 3.4), col(0x274e3b));
     } else {
-      for (int j = 0; j < 25; j++) {
-        float x = randf(-23, 20);
-        V o{x, .1, 52 + sinf(x * .08f) * 6};
-        block(o, 2.85, 1.82, 2, col(0xe7d1a7));
-        block(o + V{0, .1, -1}, .85, 1.32, .15, col(0x43352e));
-        block(o + up * 1.82, 3.44, .57, 2.6, col(0x253639));
-        if (j % 2)
-          tree(o + V{1, 0, -2}, randf(2, 6), col(0x234642));
+      for (int i = -7; i <= 7; i++) {
+        float x = 5 * i, z = 51 + sinf(x * .13f) * 3;
+        block({x, 0, z + 4}, 5.03, .61, 11, col(0x544836));
+        house({x, .61f, z}, north * -1, 4.41, randf(2.6, 4.27), false);
+        tree({x + 2.44f, .55f, z - .83f}, randf(3.36, 6.74), col(0x234642), i % 3 == 0);
+        for (int k = 0; k < 16; k++)
+          hillside({x + randf(-2.61, 2.61), .34f, z - 1.55f}, randf(.19, .53),
+                   col(0x384f2b) * randf(.62, 1.4), 1.19, true);
       }
     }
   }
@@ -573,12 +543,14 @@ void river() {
     pagoda({17, 0, 45}, 9, true);
   }
   if (!reeds) {
-    boat({misty   ? -2.7f + u * 4
-          : quiet ? 3 - u * 3.2f
-                  : 1 + u * 3,
+    boat({misty    ? -2.7f + u * 4
+          : quiet  ? 3 - u * 3.2f
+          : narrow ? -2.f + u * 4
+                   : 1 + u * 3,
           .015f,
           misty   ? 14.f
           : quiet ? 8.f
+          : print ? 33.f
                   : 26.f},
          misty ? 2.65 : 2.07, quiet, !misty);
   }
@@ -587,6 +559,30 @@ void river() {
       rod({-56, 0, 167.f + j * .35f}, {48, .03f + j * .005f, 167.f + j * .35f}, .31,
           col(0xfcf6dd) * (.34 + u * .75));
   }
+  if (narrow) {
+    // Resolve twig-scale edges on the wooded slopes, anchored to the terrain.
+    copyBuf = canvas;
+    for (int y = 1; y < H; y++)
+      for (int x = 1; x < W; x++) {
+        int k = y * W + x;
+        if (wet[k] || dep[k] < .01f)
+          continue;
+        V q = reconstruct(x, y, dep[k]);
+        if (abs(q.x) < 5.65f || q.y < .1f)
+          continue;
+        float d = dep[k] * focal;
+        float g = f(q.x * 111 + q.z * 256, q.y * 192), b = f(q.x * 432 + q.z * 233, 451 * q.y);
+        float a = n(q.x * 9 + q.z * 13, q.y * 12);
+        int i = clamp(int(x + .12f * d * (a + b)), 0, W - 1),
+            j = clamp(int(y + .16f * d * (g - a)), 0, H - 1);
+        C l = copyBuf[k];
+        if (!wet[j * W + i] && abs(dep[j * W + i] - dep[k]) < .04f)
+          l = mix(l, copyBuf[j * W + i], .63f);
+        canvas[k] = l * C{.98f, .94f, .83f} * (.94f + .4f * g + .28f * b + .31f * a);
+      }
+  }
+  if (narrow || print || quiet)
+    grainStone(31, .26, 66);
   pond(.75, quiet ? .87 : .55);
   if (!reeds)
     flock(.34, .27, .011, 5, col(0x213639));
@@ -614,18 +610,34 @@ void river() {
   }
   if (reeds) {
     flock(.42, .48 - .32 * ramp(.1, 1, u), .027, 19, col(0xfff8e7));
-    for (int i = 0; i < 185; i++) {
-      float x = randf(-.19, 1.07), d = randf(.21, .76),
-            b = sinf(T * 3 + x * 13) * .057 + .36 * ramp(.1, .9, u);
-      C c = mix(col(0x182d2e), col(0x967036), rnd());
-      for (int j = 0; j < 13; j++) {
-        auto X = [&](float t) { return W * (x + sq(t) * d * b); };
-        float a = j / 12.f, e = (j + 1) / 12.f;
-        line(X(a), H * (1.28 - d * a), X(e), H * (1.28 - d * e), S * (j > 9 ? 11 : 2),
-             j > 9 ? c * 1.65 : c);
-        if (j == 7)
-          flat(X(a), H * (1.28 - d * a), X(e) + W * .04, H * (1.28 - d * e), X(e) + .096 * W,
-               H * (1.1 - d * e), c);
+    // Separate stems of constant arc length. The gust travels left to right.
+    for (int i = 0; i < 169; i++) {
+      float x = randf(-.182f, 1.114f), d = randf(.24, .755), base = randf(-.251, .22f),
+            phase = randf(-1.34, 1.4);
+      float wind =
+          .137f * sinf(T * 2.3f + phase - 5 * x) + .674f * ramp(.068 + .23 * x, .82 + .12 * x, u);
+      C c = mix(col(0x192925), col(0x89672e), rnd());
+      C seed = mix(col(0x645036), col(0xe2ba71), rnd());
+      float X = x * W, Y = 1.183f * H;
+      for (int j = 0; j < 18; j++) {
+        float v = (j + .5f) / 18, a = base + wind * v + .072f * sinf(v * 4 + phase);
+        float D = H * d / 18, dx = D * sinf(a), dy = -D * cosf(a);
+        line(X, Y, X + dx, Y + dy, S * (2.83f - 1.46f * v), j >= 13 ? seed : c);
+        if (j == 8 || j == 11) {
+          float k = j == 8 ? 1 : -1;
+          flat(X, Y, X + dx * 4 + 2.4f * D * k, Y + dy * 2, X + dx * 6 + D * 3.3f * k, Y + dy * 4,
+               c * 1.36);
+        }
+        if (j >= 13) {
+          for (int q = 0; q < 11; q++) {
+            float t = rnd(), z = (D * .72f) * (q % 2 ? 1 : -1) * sinf(PI * (j - 13 + t) / 5.f);
+            float A = X + t * dx, B = Y + t * dy;
+            line(A, B, A + dx * .95f + z * cosf(a), B + dy * .95f + z * sinf(a), S * 1.44f,
+                 seed * randf(.8f, 1.5f), .86);
+          }
+        }
+        X += dx;
+        Y += dy;
       }
     }
   }
@@ -640,7 +652,7 @@ void field() {
   for (int j = 0; j < 12; j++)
     for (int k = -4; k < 5; k++) {
       float z = j * 7.35;
-      V p{k * 12.7f + 4 * sinf(z * .19f) + randf(-.81, .81), 0, z};
+      V p{k * 12.7f + 4 * sinf(z * .19f) + randf(-.16, .16), 0, z};
       if (j == 3 && abs(k) < 2)
         continue;
       C c = mix(col(0xb28524), col(0xf1c548), rnd());
@@ -657,13 +669,29 @@ void field() {
       if (k % 2 && j % 2 == 0)
         tree(p + V{5.6f, .39, 2}, randf(2, 5), col(0x4d753b));
     }
-  for (int i = 0; i < 4; i++)
-    block({1, .19f + i * .62f, 22}, 19 - i * 2.1, .68, 9 - i * 1.42, col(0x838043));
+  for (int i = 0; i < 4; i++) {
+    float y = i * .62f, w = 19 - i * 2.1f, d = 9 - i * 1.42f;
+    block({1, y, 22}, w, .638, d, col(0x947543));
+    block({1, y + .61f, 22}, w + .041, .084, d + .064, col(0x76803b));
+    for (int j = 0; j < 7; j++) {
+      float h = y + j * .077f;
+      C earth = mix(col(0x836236), col(0xb69656), rnd());
+      block({1, h, 22}, w + .014f, .079, d + .021f, earth);
+    }
+    for (int k = 0; k < 195; k++) {
+      V a{1 + randf(-.5, .5) * w, y + .69f, 22 + randf(-.5, .5) * d};
+      rod(a, a + V{.035f, randf(.033, .133), 0}, .037, col(0x929836), .005);
+    }
+  }
   for (int j = -12; j <= 12; j++)
     for (int k = 0; k < 3; k++) {
-      V x{j * .51f + 1, 2.66f, 20.07f + k * .8f};
-      lathe(x, .09, .082, randf(.24, 1.08), col(0x694632), 8);
+      V x{j * .51f + 1, 2.539f, 20.37f + k * 1.34f};
+      float h = randf(.24, 1.08);
+      tube(x, x + up * h, .089f, .084f, col(0x71442b), 13);
+      lathe(x + up * h, .084f, 0, .007, col(0xb7956b), 14);
     }
+  canopyLight(69, 3.23f);
+  grainStone(49, .24, 67);
   pond(.35, .33);
   glow(sunX, sunY, H * .38, {255, 187, 83}, .43);
   flock(.58, .25, .019, 7, col(0xfcfbf0));
@@ -736,6 +764,22 @@ void cong() {
         }
     }
   }
+  // Mineral veins follow the body through its turn, not the screen.
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      int i = y * W + x;
+      if (dep[i] < .04f)
+        continue;
+      V p = reconstruct(x, y, dep[i]);
+      float z = f(98 * p.x + 24 * p.z, 98 * p.y + 71 * p.z);
+      float vein = f(253 * p.x + 176 * p.z, 399 * p.y + 104 * p.z + 42 * z);
+      float a = fall(sq((vein + .35f * z - .056f) * 16));
+      C l = canvas[i];
+      l = mix(l, C{96, 117, 66}, sat(.175f - z * .63f));
+      canvas[i] = l * (.943f + .223f * z + .118f * vein + .071f * a);
+    }
+  grainStone(274, .162f, 12);
+  soften(.39f);
   glow(W * .28, H * .15, H * .57, {248, 184, 74}, .36);
   fade = 1 - .79 * ramp(.965, 1, u);
 }
@@ -833,45 +877,47 @@ void canal() {
       boat({2 + u * 6, .02f, 38}, 2.35);
       boat({-6 + u * 5, .02, 14}, 2.53);
     } else
-      boat({-4.2f + u * 6, .02, 10}, old ? 1.77 : 3.12, old);
+      boat({-3.f + u * 5, .02, 10}, old ? 1.77 : 3.12, old);
   } else {
+    auto level = [](V) { return .006f; };
+    stroll({-1.29, 0, 4.44}, north, .88, 1, 0, col(0xcf3823), level, true);
+    stroll({1.48, 0, 13.2}, north * -1, .73, 1, .2, col(0xffc267), level, true);
+    stroll({.38, 0, 18}, north, .83, .96, .31, col(0x65b1ac), level, true);
+    stroll({-1.66, 0, 26}, north * -1, .61, 1.01, .39, col(0xd2452c), level, true);
     for (int i = 0; i < 180; i++) {
       float z = randf(5, 46), x = randf(-5, 5);
       rod({x, 0, z}, {x + randf(.1, 1.4), 0, z}, .014, col(0x494652));
     }
     pagoda({.1, 0, 59}, 14, true);
   }
+  grainStone(47, .2, 72);
   pond(fair ? .127 : .68, fair ? .1 : .52);
+  if (fair) {
+    for (int y = max(0, int(hor) + 1); y < H; y++)
+      for (int x = 0; x < W; x++) {
+        int k = y * W + x;
+        if (!wet[k])
+          continue;
+        V dir = axisZ * focal + side * (x - W * .5f) + vert * (H * .5f - y);
+        V p = eye - dir * (eye.y / dir.y);
+        if (p.z > 52)
+          continue;
+        float h = p.z * 1.58f, z = p.x * .75f + floorf(h) * .5f;
+        float tile = prnd((int(floorf(h)) + 12) * 52 + int(floorf(z)) + 8);
+        float gap = min(abs(h - roundf(h)), abs(z - roundf(z)) * 2);
+        float a = ramp(51, 13, p.z);
+        C c = canvas[k];
+        float gr = f(76 * p.x, 96 * p.z);
+        c = mix(c, col(0x535369) * (.65f + tile * .39f + gr * .28f), .37f + .3f * gr);
+        canvas[k] = mix(canvas[k], c * (.63f + .37f * ramp(.003, .028, gap)), a);
+      }
+  }
   bloom();
   if (ancient)
     fade = .2 + .8 * ramp(0, .37, t);
   if (!fair && !old)
     flock(.52, .184, .012, 6, col(0x433c37));
   if (fair) {
-    auto person = [&](V o, C silk) {
-      V y = up;
-      rod(o + y * .24, o + y * .61, .39, col(0x162331), .24);
-      rod(o + y * .43, o + y * 1.38, .5, col(0x424657), .38);
-      for (int k : {-1, 1}) {
-        V a = o + V{k * .167f, 1.266f, 0}, b = o + V{k * .269f, .804f, .04f};
-        rod(a, b, .109, col(0x41475b), .14);
-        rod(b, b + V{0, -.12, .08}, .088, col(0xae7a54));
-        rod(o + V{k * .091f, 0, .02f}, o + V{k * .084f, .383f, 0}, .122, col(0x151b24));
-      }
-      ball(o + y * 1.48, .166, col(0x261b19), 9);
-      V p = o + y * 1.92;
-      rod(p, o + y * .98, .024, col(0x2c2120));
-      for (int j = 0; j < 24; j++) {
-        V a = spin(j * PI / 12), b = spin((j + 1) * PI / 12);
-        V d = p + a * .858 - y * .33, e = p + b * .858 - y * .33;
-        tri(p, d, e, silk * (.86 - a.x * .19));
-        rod(p, d, .012, col(0xda9951));
-      }
-    };
-    person({-1.34f + u * .34f, .01f, 4.3f + u * 3.33f}, col(0xe4452b));
-    person({1.61, .01f, 13 - u * 2}, col(0xffce84));
-    person({.31, .01f, 19 + u * 1.5f}, col(0x6fa9a0));
-    person({-1.1, .01f, 22}, col(0xc3412c));
     for (int j = 0; j < 835; j++) {
       float x = randf(-.11, 1.11), y = fmod(rnd() + T * randf(1, 2.01), 1.22) - .1;
       float d = randf(.016, .084);
@@ -886,16 +932,28 @@ void canal() {
     glow(W * .74, H * .28, .74 * H, {246, 135, 66}, ramp(.73, 1, u) * 1.4);
 }
 void silk() {
-  camera({.7f * cosf(u * 4), .39f, -3.16f + .67f * u}, {0, 0, 0}, .85);
-  studio(col(0x332723), col(0x855136));
-  float g = ramp(.05, .676, u), r = .43 + g * .76 + 1.39 * ramp(.793, 1, u);
+  float g = ramp(.045, .688, u), dolly = ramp(.791, 1, u);
   V a = norm({.25f - .33f * u, .45f - .56f * u, -1}), X = norm(cross(a, up)), Y = cross(X, a),
-    p = a * .58;
-  auto vec = [&](float v) { return X * cosf(v + u * 1.64) + Y * sinf(v + u * 1.64); };
+    p = a * .58f;
+  V cam = mix(V{.7f * cosf(u * 4), .39f, -3.16f + .67f * u}, p + a * 1.25f + X * .28f, dolly);
+  camera(cam, mix(V{}, p + X * .373f, dolly), .85f + .38f * dolly);
+  studio(col(0x332723), col(0x855136));
+  float omega = 1.64f * u;
+  auto vec = [&](float v) { return X * cosf(v + omega) + Y * sinf(v + omega); };
+  // Integrate the direction along a slightly bowed, inextensible bamboo rib.
+  float bend = .237f + .22f * g, phi = .381f + 1.001f * g;
   auto point = [&](float v, float h) {
-    return p + vec(v) * r * h - a * powf(h, 1.43) * (.56f + 1.35f * (1 - g));
+    float radial = (cosf(phi - bend * h) - cosf(phi)) * 1.35f / bend;
+    float high = (sinf(phi) - sinf(phi - bend * h)) * 1.35f / bend;
+    return p + vec(v) * radial - a * high;
   };
-  rod(p, p - a * 2.44, .052, col(0x704624));
+  float r = dot(point(0, 1) - p, vec(0));
+  tube(p, p - a * 2.44f, .027f, .035f, col(0x704624), 18);
+  V mid = point(0, .49f) - p;
+  float dx = dot(mid, vec(0));
+  float slide = -dot(mid, a) + sqrtf(sq(.666f) - sq(dx));
+  V ring = p - a * slide;
+  tube(ring - a * .034f, ring + a * .042f, .054f, .055f, col(0xad7738), 24);
   for (int k = 0; k < 48; k++) {
     float v = k * TAU / 48, q = (k + 1) * TAU / 48;
     C silk = mix(col(0x95231f), col(0xf25a35), .51 + .44 * sin(v + 1.7 * u) + .04 * (k % 2));
@@ -903,89 +961,63 @@ void silk() {
       float t = j / 14.f, h = (j + 1) / 14.f;
       V A = point(v, t), B = point(q, t), C1 = point(q, h), D = point(v, h);
       quad(A, B, C1, D, silk * (.73 + .27 * sqrtf(t)));
-      rod(A, D, .006, col(0xefaa64));
+      rod(A + a * .0036f, D + a * .0036f, .0047, col(0xefaa64));
       if (j == 13 || j == 11 || j == 3)
-        rod(D, C1, .007, col(0xffc373));
+        rod(D + a * .0036f, C1 + a * .0036f, .0056, col(0xffc373));
     }
-    rod(point(v, .94), point(v, 1.044), .023, col(0xedaf5e));
+    tube(ring, point(v, .49f) - a * .009f, .005f, .005f, col(0xba7a39), 6);
+    tube(point(v, .93), point(v, 1.034), .009f, .0078f, col(0xedaf5e), 8);
+    ell(point(v, 1.035f), X * .011, Y * .011, a * .014, col(0xe9ae52), 4);
   }
-  // Blossoms and gilt ink branches on the silk
+  // Map branches, petals and stamens to the same rib coordinates as the silk.
+  state = 751;
+  auto silkPos = [&](float v, float h) {
+    return point(v, h) + (vec(v) * cosf(phi - bend * h) + a * sinf(phi - bend * h)) * .0082f;
+  };
   for (int k = 0; k < 8; k++) {
-    float v = TAU * k / 8;
-    for (int i = 0; i < 28; i++) {
-      float h = .26 + i * .021, b = v + sin(i * .177) * .087 + .26 * h;
-      V o = point(b, h) + a * .035;
-      rod(o, point(b, h + .027) + a * .035, .012, col(0xffb552));
+    float v = TAU * k / 8, phase = k * .38f;
+    auto shoot = [&](float h) { return v + .25f * h + .091f * sinf(8 * h + phase); };
+    for (int i = 0; i < 36; i++) {
+      float h = .19f + i * .0192f, b = shoot(h);
+      V o = silkPos(b, h);
+      rod(o, silkPos(shoot(h + .0192f), h + .0192f), .0085f - .005 * h, col(0xfcbe67));
       if (i % 5 == 2) {
-        o = point(b + randf(-.14, .14), h) + a * .047;
+        float m = b + randf(.069, .192) * (i % 2 ? 1 : -1);
+        V center = silkPos(m, h + .039f);
+        rod(o, center, .004f, col(0xffb65f));
+        float size = randf(.057, .076);
+        auto bloom = [&](float x, float y) {
+          return silkPos(m + x * size / (h + .039f), h + .039f + y * size);
+        };
         for (int j = 0; j < 5; j++) {
-          V d = vec(TAU * j / 5), l = cross(d, a);
-          float z = .032 * r;
-          tri(o, o + (d * 1.72 + l * .89) * z, o + (d * 1.75 - l * .78) * z, col(0xffd1ac));
-          tri(o + d * z * 2.19, o + (d * 1.72 + l * .89) * z, o + (d * 1.75 - l * .78) * z,
-              col(0xffdfa7));
+          float a = j * TAU / 5 + phase;
+          V d = spin(a), L = cross(d, up);
+          auto petal = [&](float u) {
+            V z = d * (.484f + .461f * cosf(u)) + L * (.274f * sinf(u));
+            return bloom(z.x, z.z);
+          };
+          for (int v = 0; v < 12; v++) {
+            V mid = bloom(d.x * .48f, d.z * .48f);
+            tri(mid, petal(v * TAU / 12), petal((v + 1) * TAU / 12),
+                mix(col(0xffb699), col(0xffebc4), .51f + .44f * cosf(v * TAU / 12)));
+          }
+          rod(center, bloom(.43f * d.x, .43f * d.z), .0031f, col(0xfaaf4c));
         }
-        ball(o, .015, col(0xfca531), 6);
+        ell(center, X * .010, Y * .010, a * .010, col(0xffb646), 6);
       }
     }
   }
-  ball(p + a * .054, .078, col(0xdd9f43));
+  ell(p + a * .043f, X * .073f, Y * .073f, a * .058f, col(0xcf8c3a), 22, .6f);
+  for (float R : {.065f, .047f, .013f})
+    for (int i = 0; i < 64; i++) {
+      auto rim = [&](float t) { return p + vec(t) * R + a * (.043f + .06f * sqrtf(1 - sq(R / .073f))); };
+      rod(rim(i * TAU / 64), rim((i + 1) * TAU / 64), .0048f, col(0xffcf78));
+    }
+  grainStone(185, .21f, 12);
+  soften(.43f);
   glow(W * .29, H * .19, .39 * H, {227, 138, 56}, .38);
 }
-void noodles() {
-  camera({-.71f + u * 1.93f, 3.5f - u * 1.56f, -5}, {0, 1 + u * .36f, 0}, .898);
-  studio(col(0x934828), col(0x341c1c));
-  for (int i = 0; i < 19; i++) {
-    float z = (i - 5) * .44;
-    block({0, -.27f, z}, 16, .25, .437, col(0x7b3621) * randf(.65, 1.27));
-  }
-  for (int j = 0; j < 17; j++) {
-    float a = j / 17.f, b = (j + 1) / 17.f;
-    lathe(up * a, .75 + sqrt(a) * .97, .75 + sqrt(b) * .97, .06,
-          j == 11 || j == 15 ? col(0x275477) : col(0xe7decb), 92);
-  }
-  lathe(up, 1.72, 0, .001, col(0xae6632), 96);
-  lathe(up, 1.72, 1.77, .061, col(0xf5efdc), 96);
-  for (int k = 0; k < 74; k++) {
-    float p = randf(0, TAU), r = randf(.37, 1.36);
-    auto e = [&](float x) {
-      return spin(x + p) * (r + .163f * sinf(4 * x + p)) + up * (1.04 + .06 * sinf(p + x * 3));
-    };
-    C c = mix(col(0xdf9b37), col(0xffdf89), rnd());
-    for (int j = 0; j < 36; j++)
-      rod(e(j * .091), e((j + 1) * .091), .038, c);
-  }
-  for (int k = 0; k < 228; k++) {
-    float x = randf(0, TAU), r = randf(.1, 1.44);
-    V p = spin(x) * r + up * randf(1.085, 1.152);
-    bool leaf = k % 6;
-    box(p, spin(x * .56f) * (leaf ? .11 : .38), up * .055, spin(x * .56f + 1.57) * (leaf ? .06 : .136),
-        leaf    ? mix(col(0x133c1d), col(0x799532), rnd())
-        : k % 4 ? col(0xc36637)
-                : col(0xf4d68c));
-  }
-  float g = ramp(.14, .89, u);
-  V p{-.27f, 1.32f + g * 1.41f, -.07f};
-  for (int k = 0; k < 17; k++) {
-    float d = randf(-.19, .26);
-    auto noodle = [&](float v) {
-      return mix(p + V{d * .515f, .058f, d}, V{d, 1.12f, d * .29f}, v) +
-             V{.052f * sinf(v * 6 + T * 3 + k) * v, 0, .073f * cosf(v * 7 + k)};
-    };
-    for (int j = 0; j < 32; j++)
-      rod(noodle(j / 32.f), noodle((j + 1) / 32.f), .042, col(0xffcd6c));
-  }
-  for (int k : {-1, 1}) {
-    V q = p + V{-.41f, 0, k * .135f};
-    rod(q, q + V{4, 1.34f + k * .45f, k * .19f}, .056, col(0x6e371b), .119);
-  }
-  for (int i = 0; i < 48; i++) {
-    float l = fmod(rnd() + T * .41, 1.);
-    dot2((.48 + .23 * sin(i + T * .45 + l * 4)) * W, (.65 - .59 * l) * H, .14 * H, .25 * H,
-         {255, 222, 164}, .091 * (1 - l), 2);
-  }
-  glow(W * .26, H * .16, H * .48, {251, 168, 85}, .41);
-}
+#include "porcelain.h"
 // Petal roof ribbons around the bowl, sampled with the same camera at the wave cut.
 void stadium(float v, bool spectral) {
   float angle = -.56 + v * 1.19;
