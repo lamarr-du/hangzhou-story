@@ -1,5 +1,20 @@
 // 一城江湖 | CPU painterly 3D renderer. Coordinates: east, up, axisZ.
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+#include <fstream>
+#include <iostream>
+#include <utility>
+#include <cstdint>
+#include <cassert>
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
 using namespace std;
 constexpr float PI = 3.141592654f, TAU = 2 * PI;
 template <class A> A mix(A a, A b, float t) { return a + (b - a) * t; }
@@ -509,7 +524,7 @@ void lake() {
           h,
           close  ? 3.5f + u * .86f
           : moon ? -u * 3
-                 : u * 1.78},
+                 : u * 1.78f},
          {0, close ? .05f : h - .73f, 20}, .86);
   if (close)
     camera({-.7f + u * .3f, h, 4 + u * 1.4f}, {0, -.82f, 10}, .88);
@@ -553,7 +568,7 @@ void lake() {
   for (V p : towers)
     poolTower(p, close ? 1 : .735, moon);
   if (!close)
-    boat({-3.5 + u * 2.5f, .01f, 25}, 1.73, moon);
+    boat({-3.5f + u * 2.5f, .01f, 25}, 1.73, moon);
   if (close) {
     rx = .424;
     ry = .67;

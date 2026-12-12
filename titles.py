@@ -60,7 +60,11 @@ def txt(x, y, string, sz, spacing=0, style="c", color=ivory, center=False):
         + ("SerifCJK-Bold" if style == "c" else "SansCJK-Regular")
         + ".ttc"
     )
-    font = ImageFont.truetype(file, s(sz), index=2)
+    local = Path(__file__).resolve().parent / "fonts" / ("serif.otf" if style == "c" else "sans.otf")
+    if sys.platform == "win32" or not Path(file).exists():
+        font = ImageFont.truetype(str(local), s(sz))
+    else:
+        font = ImageFont.truetype(file, s(sz), index=2)
     l = sum(font.getlength(i) for i in string) + (len(string) - 1) * s(spacing)
     x = s(x) - l * center * 0.5
     for i in string:

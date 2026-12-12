@@ -8,7 +8,7 @@ void draw() {
   mist = .002;
   fade = 1;
   ripple = 0;
-  fill(dep.begin(), dep.end(), 0);
+  fill(dep.begin(), dep.end(), 0.f);
   fill(wet.begin(), wet.end(), 0);
   switch (ID) {
   case 1:
@@ -81,6 +81,9 @@ void draw() {
 }
 float tint[1024][1024];
 int main(int argc, char **argv) {
+#ifdef _WIN32
+  if (_setmode(_fileno(stdout), _O_BINARY) == -1) return 2;
+#endif
   if (argc < 5)
     return 1;
   W = atoi(argv[1]);

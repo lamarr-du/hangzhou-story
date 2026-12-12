@@ -1,9 +1,18 @@
 《杭州 · 一城江湖》V2  |  运行说明
 6 章  ·  30 镜  ·  120 秒  ·  1920 × 1080  ·  30 fps
 
+Windows 原生渲染（无需 WSL）
+在工程目录打开 PowerShell，使用带 Pillow、NumPy、SciPy 的 Python 环境。
+需要 Visual Studio C++ x64 工具链、支持 AVX2 的 CPU，以及 PATH 中的 ffmpeg、ffprobe。
+执行 python render_windows.py 24 生成 Hangzhou-1080p-CRF24.mp4。
+省略数字时默认 CRF 15。可用 --jobs 4 调低并发。每次重跑会更新同 CRF 的
+成片和 work/windows-crf数字 下的中间文件，保留根目录 Hangzhou.mp4。
+fonts/serif.otf、sans.otf 为 Noto Serif CJK SC Bold 和 Noto Sans CJK SC Regular，
+许可见 fonts/OFL.txt。以下 bash 命令适用于 Linux 或 WSL。
+
 一、准备环境
 
-解压后进入源码目录，后续命令均在此目录内执行。
+所有命令均在工程根目录下执行。
 源码在 Linux x86-64 环境验证，Windows 用户可在 WSL2 的 Ubuntu 中执行。
 推荐 Ubuntu 24.04 或同类 Linux 系统。程序使用 CPU 渲染，无需独立显卡。
 系统字体、编译器和 Python 依赖另行安装。完整重建建议至少预留 3 GB 空间。

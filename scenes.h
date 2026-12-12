@@ -450,7 +450,7 @@ void river() {
     s.sea = 0x366b7c;
   }
   if (narrow)
-    camera({-2 + 4 * u, 2.2f + 3 * u * u, -11 + u * 22}, {sin(3.6 * u) * 4, 4.9, 29}, .72,
+    camera({-2 + 4 * u, 2.2f + 3 * u * u, -11 + u * 22}, {float(sin(3.6 * u) * 4), 4.9f, 29}, .72,
            .038 * sin(u * 6));
   else if (print)
     camera({-12 + 24 * u, 11, 0}, {-12 + 24 * u, 5, 46}, .91);

@@ -120,7 +120,7 @@ void tree(V o, float h, C l, bool willow = false) {
   state = hash1((int)((o.x + 256) * 13 + o.z * 71) + state);
   bool scene = ID == 3;
   bool peach = l.x > 160;
-  V top = o + V{h * randf(-.096, .096), h * .63, h * randf(-.09, .09)};
+  V top = o + V{h * randf(-.096, .096), h * .63f, h * randf(-.09, .09)};
   C trunk = col(0x4d382c);
   V crotch = mix(o, top, .57f) + east * .031 * h;
   tube(o, crotch, .037 * h, .023 * h, trunk, 8);
