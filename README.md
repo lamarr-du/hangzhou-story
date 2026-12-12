@@ -1,8 +1,10 @@
-# 杭州 · 一城江湖　修订版
+# 杭州 · 一城江湖
 
 一滴水落进西湖。沿着水声，镜头从茶园翻过天目山，穿行于千岛、峡谷与古镇，最终在钱塘江迎上一道潮头。白浪化作体育场的花瓣，城市里的灯光汇成月色，重新映在三潭印月的水面。
 
-本项目用 C++17 实现 CPU 光栅化，Python 生成中英文字幕、音乐、音效并编排镜头，FFmpeg 负责编码、合片与读回。场景、动作和波形均由程序生成，无外部图片、视频、声音采样或模型。字幕使用系统字体。
+![缩略图](缩略图.jpg)
+
+本项目用 C++17 实现 CPU 光栅化，Python 生成中英文字幕、音乐、音效并编排镜头，FFmpeg 负责编码、合片与读回。场景、动作和波形均由程序生成，无外部图片、视频、声音采样或模型。字幕使用 Noto CJK 字体。
 
 本次修订的镜头和测量范围见《修订记录》。
 
@@ -17,7 +19,11 @@
 
 首次运行请先阅读《运行说明.txt》。安装依赖后执行 `bash quick-check.sh` 可以验证编译和四镜试渲。
 
-开发环境为 Linux x86-64，使用 GCC 14、Python 3.12、NumPy、SciPy、Pillow、FFmpeg 与 ffprobe。FFmpeg 需支持 libx264 与 AAC。系统中需有 Noto Serif CJK Bold 和 Noto Sans CJK Regular 两款 TTC 字体，默认路径为 /usr/share/fonts/opentype/noto/。如果位置不同，可调整 titles.py 的路径，默认用简体中文字体索引 2。
+开发环境为 Linux x86-64，使用 GCC 14、Python 3.12、NumPy、SciPy、Pillow、FFmpeg 与 ffprobe。FFmpeg 需支持 libx264 与 AAC。Linux 下，`titles.py` 优先读取 `/usr/share/fonts/opentype/noto/` 中的 Noto Serif CJK Bold 和 Noto Sans CJK Regular（TTC 简体中文索引 2）。Windows 或缺少对应系统字体时使用项目内的 OTF 文件。
+
+首次从 Git 克隆后，在仓库根目录执行 `python download_fonts.py`（Linux 可用 `python3`）。Windows 渲染和所有平台的 `pack.py` 打包都需要这两个文件。
+
+脚本仅使用 Python 标准库，从 [Noto CJK 官方仓库](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c) 下载约 40 MiB 的字体到 `fonts/sans.otf` 和 `fonts/serif.otf`，并校验 SHA-256。已通过校验的文件无需联网。若已有文件校验失败，请先将其移走再重试。字体许可见 `fonts/OFL.txt`。
 
 在解压后的源码目录中执行下列命令。完整重渲染会覆盖该目录内 work、out 中的同名文件，建议留出至少 3 GB 空间。
 

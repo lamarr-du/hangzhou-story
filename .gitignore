@@ -1,0 +1,25 @@
+# Render intermediates, previews and exports
+/work/
+/proof/
+/out/
+/Hangzhou-1080p-CRF*.mp4
+
+# C++ renderer
+/render
+/render.exe
+/film.obj
+/render.pdb
+/render.ilk
+
+# Python
+__pycache__/
+*.py[cod]
+/.venv/
+/venv/
+
+# Local development
+/.vs/
+Thumbs.db
+.DS_Store
+# Downloaded by download_fonts.py
+/fonts/*.otf
